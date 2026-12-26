@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#102b50">
+<meta name="description" content="YT Creator Growth — learn, connect, collaborate and grow as a creator.">
+<link rel="manifest" href="manifest.webmanifest">
+<title>YT Creator Growth | Beta</title>
+<style>
+:root{--navy:#102b50;--blue:#1c4779;--gold:#f2c65d;--bg:#f4f6fa;--ink:#17243b;--muted:#65738a;--line:#e3e8f0;--white:#fff;--green:#14794f;--red:#a83232}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial}
+header{background:var(--navy);color:#fff;padding:14px max(16px,calc((100vw - 1180px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:5;box-shadow:0 4px 18px #0a1d3b22}
+.brand{font-weight:900;letter-spacing:.2px;font-size:19px}.brand b{color:var(--gold)}.topright{display:flex;gap:10px;align-items:center}.userpill{font-size:12px;color:#dce7f7}
+button,.btn{border:0;border-radius:10px;padding:10px 14px;background:var(--gold);color:#18253a;font-weight:750;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.secondary,.btn.secondary{background:#e9eef6;color:var(--navy)}button.ghost{background:transparent;border:1px solid #ffffff55;color:white}
+button.danger{background:#fff0f0;color:var(--red)}button:disabled{opacity:.45;cursor:not-allowed}
+.shell{max-width:1180px;margin:auto;padding:22px 16px 50px}.hero{background:linear-gradient(120deg,var(--navy),var(--blue));color:#fff;border-radius:20px;padding:28px;display:flex;justify-content:space-between;align-items:center;gap:24px;margin-bottom:20px}.hero h1{font-size:clamp(27px,4vw,42px);line-height:1.1;margin:8px 0}.hero p{color:#dce7f7;max-width:670px;margin:0}.hero .gold{color:var(--gold)}.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:1.8px;color:var(--gold);font-weight:850}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card{background:var(--white);border:1px solid var(--line);border-radius:15px;padding:18px;box-shadow:0 5px 18px #17243b08}.stat{font-size:27px;font-weight:850;color:var(--navy)}.muted{color:var(--muted)}.small{font-size:12px}.section{margin-top:22px}.sectionhead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}.sectionhead h2{font-size:20px;margin:0}
+.tabs{display:flex;gap:7px;overflow:auto;padding:4px 0 12px}.tab{white-space:nowrap;background:#e8edf5;color:var(--navy)}.tab.active{background:var(--navy);color:white}
+.panel{display:none}.panel.active{display:block}.row{display:flex;gap:12px;align-items:center}.avatar{width:42px;height:42px;flex:0 0 42px;border-radius:50%;background:#e9eff8;color:var(--navy);display:grid;place-items:center;font-weight:850}.grow{flex:1;min-width:0}.tag{display:inline-block;background:#edf2f8;color:#314762;border-radius:20px;padding:3px 9px;font-size:11px;margin:3px 3px 0 0}.tag.gold{background:#fff4d5;color:#765500}.list{display:grid;gap:10px}.creator,.post{border:1px solid var(--line);border-radius:12px;padding:14px;background:white}.creator h3,.post h3{font-size:16px;margin:0}.creator p,.post p{margin:4px 0;color:var(--muted);font-size:13px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{font-size:12px;font-weight:750;display:block;margin-bottom:5px}input,select,textarea{width:100%;padding:11px;border:1px solid #d6deea;border-radius:9px;font:inherit;background:white;color:var(--ink)}textarea{min-height:86px;resize:vertical}.field{margin-bottom:12px}.full{grid-column:1/-1}.notice{border-left:4px solid var(--gold);background:#fff8e7;padding:12px 14px;border-radius:8px;color:#5b4b22;font-size:13px}.success{color:var(--green);font-size:13px;font-weight:700}.empty{padding:24px;text-align:center;color:var(--muted);background:#fff;border:1px dashed #cbd4e2;border-radius:12px}.hidden{display:none!important}.modalback{position:fixed;inset:0;background:#06152dcc;display:none;place-items:center;padding:18px;z-index:10}.modalback.show{display:grid}.modal{width:min(560px,100%);max-height:90vh;overflow:auto;background:white;border-radius:18px;padding:22px}.modal h2{margin-top:0}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.footer{text-align:center;color:var(--muted);font-size:12px;padding:24px 10px}
+@media(max-width:760px){.grid{grid-template-columns:1fr 1fr}.hero{display:block}.hero button{margin-top:16px}.formgrid{grid-template-columns:1fr}.full{grid-column:auto}}
+@media(max-width:480px){header{align-items:flex-start}.topright{flex-direction:column;align-items:flex-end}.grid{grid-template-columns:1fr}.hero{padding:22px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">YT <b>Creator Growth</b></div>
+  <div class="topright"><span class="userpill" id="signedInLabel">Guest mode</span><button id="accountBtn" class="ghost">Sign in / Join</button></div>
+</header>
+<div class="shell">
+  <section class="hero">
+    <div><div class="eyebrow">Creator community · Beta</div><h1>Your Channel. <span class="gold">Your Community.</span><br>Our Growth.</h1><p>Learn practical YouTube skills, discover creators in your niche, exchange honest feedback and find collaboration partners. Open to creators at every stage.</p></div>
+    <button id="heroJoin">Create your profile →</button>
+  </section>
+  <div class="notice"><b>Community rule:</b> This platform is for education, genuine feedback and collaboration. No sub-for-sub, paid views, watch-time exchanges, engagement quotas or rewards for likes, comments or subscriptions. Watching and subscribing must always be voluntary.</div>
+  <section class="section">
+    <div class="grid">
+      <div class="card"><div class="muted small">Creators in this browser</div><div class="stat" id="statCreators">3</div><div class="small muted">Demo profiles + your profile</div></div>
+      <div class="card"><div class="muted small">Video feedback requests</div><div class="stat" id="statVideos">2</div><div class="small muted">Shared for constructive review</div></div>
+      <div class="card"><div class="muted small">Open collaborations</div><div class="stat" id="statCollabs">1</div><div class="small muted">Creator-to-creator projects</div></div>
+    </div>
+  </section>
+  <div class="section">
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="dashboard">Dashboard</button>
+      <button class="tab" data-tab="creators">Find creators</button>
+      <button class="tab" data-tab="reviews">Video feedback</button>
+      <button class="tab" data-tab="collabs">Collaborations</button>
+      <button class="tab" data-tab="academy">Creator academy</button>
+      <button class="tab" data-tab="profile">My profile</button>
+    </div>
+    <section id="panel-dashboard" class="panel active">
+      <div class="sectionhead"><h2>Welcome to the creator community</h2><button id="dashboardJoin" class="secondary">Complete my profile</button></div>
+      <div class="grid">
+        <div class="card"><h3>🔎 Discover</h3><p class="muted">Find creators by niche and language. Explore content you genuinely care about.</p><button class="secondary" data-goto="creators">Browse creators</button></div>
+        <div class="card"><h3>📝 Improve</h3><p class="muted">Ask for specific, constructive feedback on your video, title or thumbnail.</p><button class="secondary" data-goto="reviews">Explore reviews</button></div>
+        <div class="card"><h3>🤝 Collaborate</h3><p class="muted">Find people for original videos, interviews, challenges and joint projects.</p><button class="secondary" data-goto="collabs">Find projects</button></div>
+      </div>
+      <div class="section"><div class="sectionhead"><h2>Community guidelines</h2></div><div class="card"><ul><li>Be respectful and give specific, useful feedback.</li><li>Never request or promise subscriptions, views, likes, comments or watch time in return for anything.</li><li>Only share videos you own or are authorized to share.</li><li>Do not post personal information, spam or misleading monetization claims.</li><li>Report suspicious activity; moderators may remove content or accounts.</li></ul></div></div>
+    </section>
+    <section id="panel-creators" class="panel">
+      <div class="sectionhead"><h2>Discover creators</h2><button id="editProfileFromDirectory">Add my profile</button></div>
+      <div class="formgrid" style="margin-bottom:12px"><div><label>Search</label><input id="creatorSearch" placeholder="Name or channel"></div><div><label>Filter by niche</label><select id="nicheFilter"><option value="">All niches</option><option>Education</option><option>Technology</option><option>Gaming</option><option>Devotional</option><option>Entertainment</option><option>Vlogging</option><option>Music</option><option>Other</option></select></div></div>
+      <div id="creatorList" class="list"></div>
+    </section>
+    <section id="panel-reviews" class="panel">
+      <div class="sectionhead"><h2>Video feedback board</h2><button id="addVideoBtn">Request feedback</button></div>
+      <p class="muted small">Share a public video you own and ask for feedback on a specific creative question. This is not a watch-time or engagement exchange.</p>
+      <div id="videoList" class="list"></div>
+    </section>
+    <section id="panel-collabs" class="panel">
+      <div class="sectionhead"><h2>Collaboration hub</h2><button id="addCollabBtn">Post an idea</button></div>
+      <p class="muted small">Find partners for original content. Agree on roles, rights and audience fit before collaborating.</p>
+      <div id="collabList" class="list"></div>
+    </section>
+    <section id="panel-academy" class="panel">
+      <div class="sectionhead"><h2>Creator academy</h2><span class="tag gold">Free learning</span></div>
+      <div class="grid">
+        <article class="card"><h3>1. Start your channel</h3><p>Choose a niche, set up your channel and create a clear promise for viewers.</p><a target="_blank" rel="noopener" href="https://support.google.com/youtube/answer/1646861">YouTube channel setup ↗</a></article>
+        <article class="card"><h3>2. Upload confidently</h3><p>Prepare a title, description, thumbnail, audience setting and visibility.</p><a target="_blank" rel="noopener" href="https://support.google.com/youtube/answer/57407">Upload videos ↗</a></article>
+        <article class="card"><h3>3. Understand analytics</h3><p>Learn impressions, click-through rate, retention and returning viewers.</p><a target="_blank" rel="noopener" href="https://support.google.com/youtube/answer/9002587">YouTube Analytics ↗</a></article>
+        <article class="card"><h3>4. Learn monetization</h3><p>Understand eligibility, policy review and legitimate revenue features.</p><a target="_blank" rel="noopener" href="https://support.google.com/youtube/answer/72851">YouTube Partner Program ↗</a></article>
+        <article class="card"><h3>5. Protect your channel</h3><p>Understand copyright, reused content, spam and fake engagement rules.</p><a target="_blank" rel="noopener" href="https://support.google.com/youtube/answer/1311392">Monetization policies ↗</a></article>
+        <article class="card"><h3>6. Improve your videos</h3><p>Test hooks, pacing, clarity and thumbnails based on viewer response.</p><a target="_blank" rel="noopener" href="https://creatoracademy.youtube.com/">Creator Academy ↗</a></article>
+      </div>
+    </section>
+    <section id="panel-profile" class="panel">
+      <div class="sectionhead"><h2>My creator profile</h2><button id="profileEdit">Edit profile</button></div><div id="myProfile"></div>
+    </section>
+  </div>
+  <div class="footer">YT Creator Growth · Independent creator education and networking community. Not affiliated with YouTube or Google.<br>Beta demo: data is stored only in this browser. Do not enter sensitive information.</div>
+</div>
+
+<div class="modalback" id="modalBack"><div class="modal"><div class="sectionhead"><h2 id="modalTitle">Join YT Creator Growth</h2><button id="closeModal" class="secondary">Close</button></div><div id="modalBody"></div></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const seedCreators=[
+ {id:'demo1',name:'Aarav Tech',channel:'https://youtube.com/@exampletech',niche:'Technology',language:'Hindi',about:'Simple smartphone and app tutorials for everyday users.',demo:true},
+ {id:'demo2',name:'Bhakti Sargam',channel:'https://youtube.com/@examplebhakti',niche:'Devotional',language:'Hindi',about:'Devotional music, stories and festival explainers.',demo:true},
+ {id:'demo3',name:'Pixel Play',channel:'https://youtube.com/@examplegaming',niche:'Gaming',language:'English',about:'Gameplay guides, beginner tips and gaming commentary.',demo:true}
+];
+const seedVideos=[
+ {id:'v1',owner:'Aarav Tech',title:'My latest smartphone tips video',url:'https://www.youtube.com/watch?v=dQw4w9WgXcQ',question:'Is the opening explanation clear and useful?',niche:'Technology',demo:true,feedback:[]},
+ {id:'v2',owner:'Bhakti Sargam',title:'Devotional story video',url:'https://www.youtube.com/watch?v=dQw4w9WgXcQ',question:'Does the storytelling hold your attention?',niche:'Devotional',demo:true,feedback:[]}
+];
+const seedCollabs=[{id:'c1',owner:'Pixel Play',title:'Looking for a co-host for a beginner gaming tips video',niche:'Gaming',details:'Planning an original discussion video. Looking for someone comfortable with English commentary.',demo:true}];
+const load=(key,def)=>{try{return JSON.parse(localStorage.getItem('ytcg_'+key))??def}catch(e){return def}};
+const save=(key,val)=>localStorage.setItem('ytcg_'+key,JSON.stringify(val));
+let creators=load('creators',seedCreators), videos=load('videos',seedVideos), collabs=load('collabs',seedCollabs), profile=load('profile',null);
+let activeTab='dashboard';
+function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function tab(name){activeTab=name;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+name));render();}
+function requireProfile(){if(!profile){openProfile();return false}return true}
+function openModal(title,html){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;$('modalBack').classList.add('show')}
+function closeModal(){$('modalBack').classList.remove('show')}
+function openProfile(){openModal(profile?'Edit creator profile':'Create your creator profile',`
+<form id="profileForm">
+<div class="formgrid">
+<div class="field"><label>Your display name *</label><input name="name" required maxlength="50" value="${esc(profile?.name||'')}"></div>
+<div class="field"><label>Email (kept on this device only) *</label><input name="email" type="email" required value="${esc(profile?.email||'')}"></div>
+<div class="field full"><label>YouTube channel URL</label><input name="channel" type="url" placeholder="https://youtube.com/@yourchannel" value="${esc(profile?.channel||'')}"></div>
+<div class="field"><label>Niche *</label><select name="niche" required>${['Education','Technology','Gaming','Devotional','Entertainment','Vlogging','Music','Other'].map(x=>`<option ${profile?.niche===x?'selected':''}>${x}</option>`).join('')}</select></div>
+<div class="field"><label>Primary language</label><select name="language">${['Hindi','English','Hinglish','Telugu','Tamil','Bengali','Marathi','Other'].map(x=>`<option ${profile?.language===x?'selected':''}>${x}</option>`).join('')}</select></div>
+<div class="field full"><label>About your channel</label><textarea name="about" maxlength="300" placeholder="What do you create and what are you hoping to learn?">${esc(profile?.about||'')}</textarea></div>
+</div><div class="notice">Use a public channel link only. Never share your Google password, recovery codes or private analytics login.</div><p style="text-align:right"><button type="submit">Save profile</button></p></form>`);
+$('profileForm').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));profile={...d,id:profile?.id||'user-'+Date.now()};save('profile',profile);if(!creators.some(c=>c.id===profile.id)){creators.push(profile)}else{creators=creators.map(c=>c.id===profile.id?profile:c)}save('creators',creators);closeModal();render();};
+}
+function render(){
+$('signedInLabel').textContent=profile?`Signed in locally as ${profile.name}`:'Guest mode';
+$('accountBtn').textContent=profile?'My profile':'Sign in / Join';
+$('statCreators').textContent=creators.length;$('statVideos').textContent=videos.length;$('statCollabs').textContent=collabs.length;
+$('creatorList').innerHTML=creators.filter(c=>c.name.toLowerCase().includes(($('creatorSearch')?.value||'').toLowerCase())&&(!$('nicheFilter')?.value||c.niche===$('nicheFilter').value)).map(c=>`<div class="creator"><div class="row"><div class="avatar">${esc(c.name.slice(0,1).toUpperCase())}</div><div class="grow"><h3>${esc(c.name)} ${c.demo?'<span class="tag">Sample</span>':''}</h3><p>${esc(c.niche||'Creator')} · ${esc(c.language||'Language not set')}</p></div>${c.channel?`<a class="btn secondary" target="_blank" rel="noopener" href="${esc(c.channel)}">Channel ↗</a>`:''}</div><p>${esc(c.about||'Creator profile')}</p></div>`).join('')||'<div class="empty">No matching creators yet. Add your profile to get started.</div>';
+$('videoList').innerHTML=videos.map(v=>`<div class="post"><div class="row"><div class="grow"><h3>${esc(v.title)} ${v.demo?'<span class="tag">Sample</span>':''}</h3><p>Shared by ${esc(v.owner)} · ${esc(v.niche||'')}</p></div><a class="btn secondary" href="${esc(v.url)}" target="_blank" rel="noopener">Open video ↗</a></div><p><b>Feedback requested:</b> ${esc(v.question)}</p><div class="actions"><button class="secondary" data-feedback="${v.id}">Leave constructive feedback</button></div>${(v.feedback||[]).map(f=>`<div class="notice" style="margin-top:8px">${esc(f.by)}: ${esc(f.text)}</div>`).join('')}</div>`).join('')||'<div class="empty">No feedback requests yet. Be the first to share one.</div>';
+$('collabList').innerHTML=collabs.map(c=>`<div class="post"><h3>${esc(c.title)} ${c.demo?'<span class="tag">Sample</span>':''}</h3><p>Posted by ${esc(c.owner)} · ${esc(c.niche)}</p><p>${esc(c.details)}</p><button class="secondary" data-interest="${c.id}">I'm interested</button></div>`).join('')||'<div class="empty">No collaboration ideas yet.</div>';
+$('myProfile').innerHTML=profile?`<div class="card"><div class="row"><div class="avatar">${esc(profile.name[0].toUpperCase())}</div><div><h3>${esc(profile.name)}</h3><p class="muted">${esc(profile.niche)} · ${esc(profile.language)}</p></div></div><p>${esc(profile.about||'No description added yet.')}</p>${profile.channel?`<a target="_blank" rel="noopener" href="${esc(profile.channel)}">Open my channel ↗</a>`:''}<p class="small muted">This profile is saved only in this browser in the current beta.</p></div>`:'<div class="empty">You have not created a profile yet. Select Create profile to get started.</div>';
+document.querySelectorAll('[data-feedback]').forEach(b=>b.onclick=()=>feedback(b.dataset.feedback));
+document.querySelectorAll('[data-interest]').forEach(b=>b.onclick=()=>{if(!requireProfile())return;alert('Interest noted in this demo. In the live service, this would send a collaboration request to the creator.');});
+}
+function feedback(id){if(!requireProfile())return;openModal('Leave constructive feedback',`<form id="feedbackForm"><div class="field"><label>Your feedback</label><textarea name="text" required maxlength="500" placeholder="For example: The opening is clear. Consider showing the result earlier..."></textarea></div><button type="submit">Submit feedback</button></form>`);$('feedbackForm').onsubmit=e=>{e.preventDefault();let v=videos.find(x=>x.id===id);v.feedback=v.feedback||[];v.feedback.push({by:profile.name,text:new FormData(e.target).get('text')});save('videos',videos);closeModal();render();};}
+function addVideo(){if(!requireProfile())return;openModal('Request video feedback',`<form id="videoForm"><div class="field"><label>Video title *</label><input name="title" required maxlength="100"></div><div class="field"><label>Public YouTube video URL *</label><input name="url" type="url" required placeholder="https://www.youtube.com/watch?v=..."></div><div class="field"><label>What specific feedback do you want? *</label><textarea name="question" required maxlength="250" placeholder="Ask about hook, clarity, pacing, thumbnail or storytelling."></textarea></div><button type="submit">Post feedback request</button></form>`);$('videoForm').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));if(!/^https:\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(d.url)){alert('Please enter a valid public YouTube URL.');return}videos.unshift({id:'v-'+Date.now(),owner:profile.name,niche:profile.niche,...d,feedback:[]});save('videos',videos);closeModal();render();};}
+function addCollab(){if(!requireProfile())return;openModal('Post a collaboration idea',`<form id="collabForm"><div class="field"><label>Project title *</label><input name="title" required maxlength="100" placeholder="Example: Two-creator interview about beginner editing"></div><div class="field"><label>Niche</label><select name="niche">${['Education','Technology','Gaming','Devotional','Entertainment','Vlogging','Music','Other'].map(x=>`<option ${profile.niche===x?'selected':''}>${x}</option>`).join('')}</select></div><div class="field"><label>Project details *</label><textarea name="details" required maxlength="500" placeholder="Describe the original content idea, roles and audience."></textarea></div><button type="submit">Publish idea</button></form>`);$('collabForm').onsubmit=e=>{e.preventDefault();collabs.unshift({id:'c-'+Date.now(),owner:profile.name,...Object.fromEntries(new FormData(e.target))});save('collabs',collabs);closeModal();render();};}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>tab(b.dataset.goto));
+$('accountBtn').onclick=()=>profile?tab('profile'):openProfile();$('heroJoin').onclick=openProfile;$('dashboardJoin').onclick=openProfile;$('editProfileFromDirectory').onclick=openProfile;$('profileEdit').onclick=openProfile;
+$('addVideoBtn').onclick=addVideo;$('addCollabBtn').onclick=addCollab;$('closeModal').onclick=closeModal;$('modalBack').onclick=e=>{if(e.target===$('modalBack'))closeModal()};
+$('creatorSearch').oninput=render;$('nicheFilter').onchange=render;
+render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body>
+</html>
