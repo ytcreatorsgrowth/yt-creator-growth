@@ -86,65 +86,252 @@ button.danger{background:#fff0f0;color:var(--red)}button:disabled{opacity:.45;cu
       </div>
     </section>
     <section id="panel-profile" class="panel">
-      <div class="sectionhead"><h2>My creator profile</h2><button id="profileEdit">Edit profile</button></div><div id="myProfile"></div>
+      <div class="sectionhead"><h2>My creator profile</h2><div style="display:flex;gap:8px"><button id="profileEdit">Edit profile</button><button id="signOutBtn" class="secondary">Sign out</button></div></div><div id="myProfile"></div>
     </section>
   </div>
-  <div class="footer">YT Creator Growth · Independent creator education and networking community. Not affiliated with YouTube or Google.<br>Beta demo: data is stored only in this browser. Do not enter sensitive information.</div>
+  <div class="footer">YT Creator Growth · Independent creator education and networking community. Not affiliated with YouTube or Google.<br>Beta: profiles and posts are stored in our database and visible to other signed-in members. Do not share passwords or sensitive personal information.</div>
 </div>
 
 <div class="modalback" id="modalBack"><div class="modal"><div class="sectionhead"><h2 id="modalTitle">Join YT Creator Growth</h2><button id="closeModal" class="secondary">Close</button></div><div id="modalBody"></div></div></div>
+<script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore-compat.js"></script>
 <script>
 const $=id=>document.getElementById(id);
+
+/* ---------- Firebase ---------- */
+const firebaseConfig = {
+  apiKey: "AIzaSyAbn0geK3DwvKGtys5uNifyneopKhWqN5Q",
+  authDomain: "yt-creator-growth.firebaseapp.com",
+  projectId: "yt-creator-growth",
+  storageBucket: "yt-creator-growth.firebasestorage.app",
+  messagingSenderId: "1005083217497",
+  appId: "1:1005083217497:web:cd51910ad83f4fd0b12b48"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+/* ---------- Sample/demo content (shown until real creators join) ---------- */
 const seedCreators=[
  {id:'demo1',name:'Aarav Tech',channel:'https://youtube.com/@exampletech',niche:'Technology',language:'Hindi',about:'Simple smartphone and app tutorials for everyday users.',demo:true},
  {id:'demo2',name:'Bhakti Sargam',channel:'https://youtube.com/@examplebhakti',niche:'Devotional',language:'Hindi',about:'Devotional music, stories and festival explainers.',demo:true},
  {id:'demo3',name:'Pixel Play',channel:'https://youtube.com/@examplegaming',niche:'Gaming',language:'English',about:'Gameplay guides, beginner tips and gaming commentary.',demo:true}
 ];
 const seedVideos=[
- {id:'v1',owner:'Aarav Tech',title:'My latest smartphone tips video',url:'https://www.youtube.com/watch?v=dQw4w9WgXcQ',question:'Is the opening explanation clear and useful?',niche:'Technology',demo:true,feedback:[]},
- {id:'v2',owner:'Bhakti Sargam',title:'Devotional story video',url:'https://www.youtube.com/watch?v=dQw4w9WgXcQ',question:'Does the storytelling hold your attention?',niche:'Devotional',demo:true,feedback:[]}
+ {id:'v1',owner:'Aarav Tech',title:'My latest smartphone tips video',url:'https://www.youtube.com/watch?v=dQw4w9WgXcQ',question:'Is the opening explanation clear and useful?',niche:'Technology',demo:true},
+ {id:'v2',owner:'Bhakti Sargam',title:'Devotional story video',url:'https://www.youtube.com/watch?v=dQw4w9WgXcQ',question:'Does the storytelling hold your attention?',niche:'Devotional',demo:true}
 ];
 const seedCollabs=[{id:'c1',owner:'Pixel Play',title:'Looking for a co-host for a beginner gaming tips video',niche:'Gaming',details:'Planning an original discussion video. Looking for someone comfortable with English commentary.',demo:true}];
-const load=(key,def)=>{try{return JSON.parse(localStorage.getItem('ytcg_'+key))??def}catch(e){return def}};
-const save=(key,val)=>localStorage.setItem('ytcg_'+key,JSON.stringify(val));
-let creators=load('creators',seedCreators), videos=load('videos',seedVideos), collabs=load('collabs',seedCollabs), profile=load('profile',null);
-let activeTab='dashboard';
+
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+/* ---------- Live state (filled in by Firestore listeners below) ---------- */
+let currentUser=null;       // Firebase Auth user, or null
+let profile=null;           // this user's Users/{uid} document, or null
+let creators=[...seedCreators];
+let videos=[...seedVideos];
+let collabs=[...seedCollabs];
+let feedbackByRequest={};   // { requestId: [{by,text}, ...] }
+let interestedByCollab={};  // { collabId: [{docId,byId,by}, ...] }
+let activeTab='dashboard';
+
 function tab(name){activeTab=name;document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+name));render();}
-function requireProfile(){if(!profile){openProfile();return false}return true}
+
+/* requireProfile: make sure the visitor is signed in AND has filled their profile
+   before letting them post or reply. Opens the right modal otherwise. */
+function requireProfile(){
+  if(!currentUser){openAuth('register');return false}
+  if(!profile){openProfile();return false}
+  return true;
+}
+
 function openModal(title,html){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;$('modalBack').classList.add('show')}
 function closeModal(){$('modalBack').classList.remove('show')}
-function openProfile(){openModal(profile?'Edit creator profile':'Create your creator profile',`
+
+/* ---------- Sign up / sign in ---------- */
+function authErrorMessage(err){
+  const map={
+    'auth/email-already-in-use':'That email already has an account — try signing in instead.',
+    'auth/invalid-email':'That email address looks invalid.',
+    'auth/weak-password':'Password should be at least 6 characters.',
+    'auth/user-not-found':'No account found with that email.',
+    'auth/wrong-password':'Incorrect email or password.',
+    'auth/invalid-credential':'Incorrect email or password.'
+  };
+  return map[err.code]||'Something went wrong. Please try again.';
+}
+function openAuth(mode){
+  openModal(mode==='register'?'Join YT Creator Growth':'Sign in',`
+  <form id="authForm">
+    <div class="field"><label>Email *</label><input name="email" type="email" required></div>
+    <div class="field"><label>Password *</label><input name="password" type="password" required minlength="6"></div>
+    <button type="submit">${mode==='register'?'Create account':'Sign in'}</button>
+    <p class="small" style="margin-top:10px">${mode==='register'?'Already have an account? <a href="#" id="authSwitch">Sign in</a>':'New here? <a href="#" id="authSwitch">Create an account</a>'}</p>
+  </form>
+  <p id="authError" class="small" style="color:var(--red)"></p>`);
+  $('authForm').onsubmit=async e=>{
+    e.preventDefault();
+    const d=Object.fromEntries(new FormData(e.target));
+    $('authError').textContent='';
+    try{
+      const cred = mode==='register'
+        ? await auth.createUserWithEmailAndPassword(d.email,d.password)
+        : await auth.signInWithEmailAndPassword(d.email,d.password);
+      currentUser=cred.user;
+      closeModal();
+      if(mode==='register') openProfile();
+    }catch(err){ $('authError').textContent=authErrorMessage(err); }
+  };
+  $('authSwitch').onclick=e=>{e.preventDefault();openAuth(mode==='register'?'login':'register');};
+}
+
+/* ---------- Creator profile (Users/{uid}) ---------- */
+function openProfile(){
+  if(!currentUser){openAuth('register');return}
+  openModal(profile?'Edit creator profile':'Complete your creator profile',`
 <form id="profileForm">
 <div class="formgrid">
-<div class="field"><label>Your display name *</label><input name="name" required maxlength="50" value="${esc(profile?.name||'')}"></div>
-<div class="field"><label>Email (kept on this device only) *</label><input name="email" type="email" required value="${esc(profile?.email||'')}"></div>
+<div class="field full"><label>Your display name *</label><input name="name" required maxlength="50" value="${esc(profile?.name||'')}"></div>
 <div class="field full"><label>YouTube channel URL</label><input name="channel" type="url" placeholder="https://youtube.com/@yourchannel" value="${esc(profile?.channel||'')}"></div>
 <div class="field"><label>Niche *</label><select name="niche" required>${['Education','Technology','Gaming','Devotional','Entertainment','Vlogging','Music','Other'].map(x=>`<option ${profile?.niche===x?'selected':''}>${x}</option>`).join('')}</select></div>
 <div class="field"><label>Primary language</label><select name="language">${['Hindi','English','Hinglish','Telugu','Tamil','Bengali','Marathi','Other'].map(x=>`<option ${profile?.language===x?'selected':''}>${x}</option>`).join('')}</select></div>
 <div class="field full"><label>About your channel</label><textarea name="about" maxlength="300" placeholder="What do you create and what are you hoping to learn?">${esc(profile?.about||'')}</textarea></div>
 </div><div class="notice">Use a public channel link only. Never share your Google password, recovery codes or private analytics login.</div><p style="text-align:right"><button type="submit">Save profile</button></p></form>`);
-$('profileForm').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));profile={...d,id:profile?.id||'user-'+Date.now()};save('profile',profile);if(!creators.some(c=>c.id===profile.id)){creators.push(profile)}else{creators=creators.map(c=>c.id===profile.id?profile:c)}save('creators',creators);closeModal();render();};
+  $('profileForm').onsubmit=async e=>{
+    e.preventDefault();
+    const d=Object.fromEntries(new FormData(e.target));
+    await db.collection('Users').doc(currentUser.uid).set({...d,email:currentUser.email,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+    closeModal();
+  };
 }
+
+/* ---------- Render ---------- */
 function render(){
-$('signedInLabel').textContent=profile?`Signed in locally as ${profile.name}`:'Guest mode';
-$('accountBtn').textContent=profile?'My profile':'Sign in / Join';
-$('statCreators').textContent=creators.length;$('statVideos').textContent=videos.length;$('statCollabs').textContent=collabs.length;
-$('creatorList').innerHTML=creators.filter(c=>c.name.toLowerCase().includes(($('creatorSearch')?.value||'').toLowerCase())&&(!$('nicheFilter')?.value||c.niche===$('nicheFilter').value)).map(c=>`<div class="creator"><div class="row"><div class="avatar">${esc(c.name.slice(0,1).toUpperCase())}</div><div class="grow"><h3>${esc(c.name)} ${c.demo?'<span class="tag">Sample</span>':''}</h3><p>${esc(c.niche||'Creator')} · ${esc(c.language||'Language not set')}</p></div>${c.channel?`<a class="btn secondary" target="_blank" rel="noopener" href="${esc(c.channel)}">Channel ↗</a>`:''}</div><p>${esc(c.about||'Creator profile')}</p></div>`).join('')||'<div class="empty">No matching creators yet. Add your profile to get started.</div>';
-$('videoList').innerHTML=videos.map(v=>`<div class="post"><div class="row"><div class="grow"><h3>${esc(v.title)} ${v.demo?'<span class="tag">Sample</span>':''}</h3><p>Shared by ${esc(v.owner)} · ${esc(v.niche||'')}</p></div><a class="btn secondary" href="${esc(v.url)}" target="_blank" rel="noopener">Open video ↗</a></div><p><b>Feedback requested:</b> ${esc(v.question)}</p><div class="actions"><button class="secondary" data-feedback="${v.id}">Leave constructive feedback</button></div>${(v.feedback||[]).map(f=>`<div class="notice" style="margin-top:8px">${esc(f.by)}: ${esc(f.text)}</div>`).join('')}</div>`).join('')||'<div class="empty">No feedback requests yet. Be the first to share one.</div>';
-$('collabList').innerHTML=collabs.map(c=>`<div class="post"><h3>${esc(c.title)} ${c.demo?'<span class="tag">Sample</span>':''}</h3><p>Posted by ${esc(c.owner)} · ${esc(c.niche)}</p><p>${esc(c.details)}</p><button class="secondary" data-interest="${c.id}">I'm interested</button></div>`).join('')||'<div class="empty">No collaboration ideas yet.</div>';
-$('myProfile').innerHTML=profile?`<div class="card"><div class="row"><div class="avatar">${esc(profile.name[0].toUpperCase())}</div><div><h3>${esc(profile.name)}</h3><p class="muted">${esc(profile.niche)} · ${esc(profile.language)}</p></div></div><p>${esc(profile.about||'No description added yet.')}</p>${profile.channel?`<a target="_blank" rel="noopener" href="${esc(profile.channel)}">Open my channel ↗</a>`:''}<p class="small muted">This profile is saved only in this browser in the current beta.</p></div>`:'<div class="empty">You have not created a profile yet. Select Create profile to get started.</div>';
-document.querySelectorAll('[data-feedback]').forEach(b=>b.onclick=()=>feedback(b.dataset.feedback));
-document.querySelectorAll('[data-interest]').forEach(b=>b.onclick=()=>{if(!requireProfile())return;alert('Interest noted in this demo. In the live service, this would send a collaboration request to the creator.');});
+  $('signedInLabel').textContent = currentUser ? (profile?`Signed in as ${profile.name}`:`Signed in as ${currentUser.email}`) : 'Guest mode';
+  $('accountBtn').textContent = currentUser ? 'My profile' : 'Sign in / Join';
+  $('statCreators').textContent=creators.length;$('statVideos').textContent=videos.length;$('statCollabs').textContent=collabs.length;
+
+  $('creatorList').innerHTML=creators.filter(c=>c.name.toLowerCase().includes(($('creatorSearch')?.value||'').toLowerCase())&&(!$('nicheFilter')?.value||c.niche===$('nicheFilter').value)).map(c=>`<div class="creator"><div class="row"><div class="avatar">${esc(c.name.slice(0,1).toUpperCase())}</div><div class="grow"><h3>${esc(c.name)} ${c.demo?'<span class="tag">Sample</span>':''}</h3><p>${esc(c.niche||'Creator')} · ${esc(c.language||'Language not set')}</p></div>${c.channel?`<a class="btn secondary" target="_blank" rel="noopener" href="${esc(c.channel)}">Channel ↗</a>`:''}</div><p>${esc(c.about||'Creator profile')}</p></div>`).join('')||'<div class="empty">No matching creators yet. Add your profile to get started.</div>';
+
+  $('videoList').innerHTML=videos.map(v=>{
+    const fb=feedbackByRequest[v.id]||[];
+    return `<div class="post"><div class="row"><div class="grow"><h3>${esc(v.title)} ${v.demo?'<span class="tag">Sample</span>':''}</h3><p>Shared by ${esc(v.owner)} · ${esc(v.niche||'')}</p></div><a class="btn secondary" href="${esc(v.url)}" target="_blank" rel="noopener">Open video ↗</a></div><p><b>Feedback requested:</b> ${esc(v.question)}</p><div class="actions"><button class="secondary" data-feedback="${v.id}">Leave constructive feedback</button></div>${fb.map(f=>`<div class="notice" style="margin-top:8px">${esc(f.by)}: ${esc(f.text)}</div>`).join('')}</div>`;
+  }).join('')||'<div class="empty">No feedback requests yet. Be the first to share one.</div>';
+
+  $('collabList').innerHTML=collabs.map(c=>{
+    const list=interestedByCollab[c.id]||[];
+    const mine=currentUser&&list.some(x=>x.byId===currentUser.uid);
+    return `<div class="post"><h3>${esc(c.title)} ${c.demo?'<span class="tag">Sample</span>':''}</h3><p>Posted by ${esc(c.owner)} · ${esc(c.niche||'')}</p><p>${esc(c.details)}</p>${list.length?`<p class="small muted">${list.length} creator${list.length>1?'s':''} interested: ${list.map(x=>esc(x.by)).join(', ')}</p>`:''}<div class="actions"><button class="secondary" data-interest="${c.id}">${mine?'Interested ✓':"I'm interested"}</button></div></div>`;
+  }).join('')||'<div class="empty">No collaboration ideas yet.</div>';
+
+  $('myProfile').innerHTML = !currentUser
+    ? '<div class="empty">Sign in or create an account to set up your profile.</div>'
+    : profile
+      ? `<div class="card"><div class="row"><div class="avatar">${esc(profile.name[0].toUpperCase())}</div><div><h3>${esc(profile.name)}</h3><p class="muted">${esc(profile.niche||'')} · ${esc(profile.language||'')}</p></div></div><p>${esc(profile.about||'No description added yet.')}</p>${profile.channel?`<a target="_blank" rel="noopener" href="${esc(profile.channel)}">Open my channel ↗</a>`:''}<p class="small muted">Signed in as ${esc(currentUser.email)}.</p></div>`
+      : '<div class="empty">You haven\'t completed your profile yet. Select Edit profile to get started.</div>';
+
+  document.querySelectorAll('[data-feedback]').forEach(b=>b.onclick=()=>feedback(b.dataset.feedback));
+  document.querySelectorAll('[data-interest]').forEach(b=>b.onclick=()=>toggleInterest(b.dataset.interest));
 }
-function feedback(id){if(!requireProfile())return;openModal('Leave constructive feedback',`<form id="feedbackForm"><div class="field"><label>Your feedback</label><textarea name="text" required maxlength="500" placeholder="For example: The opening is clear. Consider showing the result earlier..."></textarea></div><button type="submit">Submit feedback</button></form>`);$('feedbackForm').onsubmit=e=>{e.preventDefault();let v=videos.find(x=>x.id===id);v.feedback=v.feedback||[];v.feedback.push({by:profile.name,text:new FormData(e.target).get('text')});save('videos',videos);closeModal();render();};}
-function addVideo(){if(!requireProfile())return;openModal('Request video feedback',`<form id="videoForm"><div class="field"><label>Video title *</label><input name="title" required maxlength="100"></div><div class="field"><label>Public YouTube video URL *</label><input name="url" type="url" required placeholder="https://www.youtube.com/watch?v=..."></div><div class="field"><label>What specific feedback do you want? *</label><textarea name="question" required maxlength="250" placeholder="Ask about hook, clarity, pacing, thumbnail or storytelling."></textarea></div><button type="submit">Post feedback request</button></form>`);$('videoForm').onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(e.target));if(!/^https:\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(d.url)){alert('Please enter a valid public YouTube URL.');return}videos.unshift({id:'v-'+Date.now(),owner:profile.name,niche:profile.niche,...d,feedback:[]});save('videos',videos);closeModal();render();};}
-function addCollab(){if(!requireProfile())return;openModal('Post a collaboration idea',`<form id="collabForm"><div class="field"><label>Project title *</label><input name="title" required maxlength="100" placeholder="Example: Two-creator interview about beginner editing"></div><div class="field"><label>Niche</label><select name="niche">${['Education','Technology','Gaming','Devotional','Entertainment','Vlogging','Music','Other'].map(x=>`<option ${profile.niche===x?'selected':''}>${x}</option>`).join('')}</select></div><div class="field"><label>Project details *</label><textarea name="details" required maxlength="500" placeholder="Describe the original content idea, roles and audience."></textarea></div><button type="submit">Publish idea</button></form>`);$('collabForm').onsubmit=e=>{e.preventDefault();collabs.unshift({id:'c-'+Date.now(),owner:profile.name,...Object.fromEntries(new FormData(e.target))});save('collabs',collabs);closeModal();render();};}
+
+/* ---------- Actions that write to Firestore ---------- */
+function feedback(id){
+  if(!requireProfile())return;
+  openModal('Leave constructive feedback',`<form id="feedbackForm"><div class="field"><label>Your feedback</label><textarea name="text" required maxlength="500" placeholder="For example: The opening is clear. Consider showing the result earlier..."></textarea></div><button type="submit">Submit feedback</button></form>`);
+  $('feedbackForm').onsubmit=async e=>{
+    e.preventDefault();
+    const text=new FormData(e.target).get('text');
+    await db.collection('Feedback').add({requestId:id,byId:currentUser.uid,by:profile.name,text,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+    closeModal();
+  };
+}
+function addVideo(){
+  if(!requireProfile())return;
+  openModal('Request video feedback',`<form id="videoForm"><div class="field"><label>Video title *</label><input name="title" required maxlength="100"></div><div class="field"><label>Public YouTube video URL *</label><input name="url" type="url" required placeholder="https://www.youtube.com/watch?v=..."></div><div class="field"><label>What specific feedback do you want? *</label><textarea name="question" required maxlength="250" placeholder="Ask about hook, clarity, pacing, thumbnail or storytelling."></textarea></div><button type="submit">Post feedback request</button></form>`);
+  $('videoForm').onsubmit=async e=>{
+    e.preventDefault();
+    const d=Object.fromEntries(new FormData(e.target));
+    if(!/^https:\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(d.url)){alert('Please enter a valid public YouTube URL.');return}
+    await db.collection('FeedbackRequests').add({requesterId:currentUser.uid,owner:profile.name,niche:profile.niche,...d,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+    closeModal();
+  };
+}
+function addCollab(){
+  if(!requireProfile())return;
+  openModal('Post a collaboration idea',`<form id="collabForm"><div class="field"><label>Project title *</label><input name="title" required maxlength="100" placeholder="Example: Two-creator interview about beginner editing"></div><div class="field"><label>Niche</label><select name="niche">${['Education','Technology','Gaming','Devotional','Entertainment','Vlogging','Music','Other'].map(x=>`<option ${profile.niche===x?'selected':''}>${x}</option>`).join('')}</select></div><div class="field"><label>Project details *</label><textarea name="details" required maxlength="500" placeholder="Describe the original content idea, roles and audience."></textarea></div><button type="submit">Publish idea</button></form>`);
+  $('collabForm').onsubmit=async e=>{
+    e.preventDefault();
+    const d=Object.fromEntries(new FormData(e.target));
+    await db.collection('Collaborations').add({ownerId:currentUser.uid,owner:profile.name,...d,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+    closeModal();
+  };
+}
+async function toggleInterest(collabId){
+  if(!requireProfile())return;
+  const mine=(interestedByCollab[collabId]||[]).find(x=>x.byId===currentUser.uid);
+  if(mine) await db.collection('Interested').doc(mine.docId).delete();
+  else await db.collection('Interested').add({collabId,byId:currentUser.uid,by:profile.name,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+}
+
+/* ---------- Static button wiring ---------- */
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>tab(b.dataset.goto));
-$('accountBtn').onclick=()=>profile?tab('profile'):openProfile();$('heroJoin').onclick=openProfile;$('dashboardJoin').onclick=openProfile;$('editProfileFromDirectory').onclick=openProfile;$('profileEdit').onclick=openProfile;
+$('accountBtn').onclick=()=>currentUser?tab('profile'):openAuth('register');
+$('heroJoin').onclick=openProfile;$('dashboardJoin').onclick=openProfile;$('editProfileFromDirectory').onclick=openProfile;$('profileEdit').onclick=openProfile;
+$('signOutBtn').onclick=()=>auth.signOut();
 $('addVideoBtn').onclick=addVideo;$('addCollabBtn').onclick=addCollab;$('closeModal').onclick=closeModal;$('modalBack').onclick=e=>{if(e.target===$('modalBack'))closeModal()};
 $('creatorSearch').oninput=render;$('nicheFilter').onchange=render;
+
+/* ---------- Firestore live listeners ---------- */
+let unsubProfile=null;
+auth.onAuthStateChanged(user=>{
+  currentUser=user;
+  if(unsubProfile){unsubProfile();unsubProfile=null}
+  if(user){
+    unsubProfile=db.collection('Users').doc(user.uid).onSnapshot(doc=>{
+      profile=doc.exists?{id:doc.id,...doc.data()}:null;
+      render();
+    });
+  }else{
+    profile=null;
+    render();
+  }
+});
+
+db.collection('Users').onSnapshot(snap=>{
+  creators=[...seedCreators,...snap.docs.map(d=>({id:d.id,...d.data()}))];
+  render();
+},err=>console.error('Users listener:',err));
+
+db.collection('FeedbackRequests').orderBy('createdAt','desc').onSnapshot(snap=>{
+  videos=[...seedVideos,...snap.docs.map(d=>({id:d.id,...d.data()}))];
+  render();
+},err=>console.error('FeedbackRequests listener:',err));
+
+db.collection('Feedback').onSnapshot(snap=>{
+  feedbackByRequest={};
+  snap.docs.forEach(d=>{
+    const f=d.data();
+    (feedbackByRequest[f.requestId]=feedbackByRequest[f.requestId]||[]).push({by:f.by,text:f.text});
+  });
+  render();
+},err=>console.error('Feedback listener:',err));
+
+db.collection('Collaborations').orderBy('createdAt','desc').onSnapshot(snap=>{
+  collabs=[...seedCollabs,...snap.docs.map(d=>({id:d.id,...d.data()}))];
+  render();
+},err=>console.error('Collaborations listener:',err));
+
+db.collection('Interested').onSnapshot(snap=>{
+  interestedByCollab={};
+  snap.docs.forEach(d=>{
+    const it=d.data();
+    (interestedByCollab[it.collabId]=interestedByCollab[it.collabId]||[]).push({docId:d.id,byId:it.byId,by:it.by});
+  });
+  render();
+},err=>console.error('Interested listener:',err));
+
 render();
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
